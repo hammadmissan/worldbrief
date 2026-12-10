@@ -1,0 +1,150 @@
+# Pages CMS: sign in at https://app.pagescms.org with your GitHub account and open this repository.
+media:
+  input: public/uploads
+  output: /uploads
+
+content:
+  - name: posts
+    label: Stories
+    type: collection
+    path: src/content/posts
+    filename: "{primary}.md"
+    view:
+      fields: [title, category, date, draft]
+      primary: title
+      sort: [date, title]
+      search: [title, tags]
+      default:
+        sort: date
+        order: desc
+    fields:
+      - name: title
+        label: Headline
+        type: string
+        required: true
+      - name: description
+        label: Standfirst (one or two sentences under the headline)
+        type: text
+        required: true
+      - name: date
+        label: Publish date
+        description: A future date schedules the story; it goes live on the first rebuild after that day.
+        type: date
+        required: true
+        options:
+          format: "yyyy-MM-dd"
+      - name: updated
+        label: Updated on (optional)
+        type: date
+        options:
+          format: "yyyy-MM-dd"
+      - name: category
+        label: Section
+        type: select
+        required: true
+        options:
+          values:
+            - { value: world, label: "World / Current Affairs" }
+            - { value: war-conflict, label: "War & Conflict" }
+            - { value: analysis, label: Analysis }
+            - { value: reports, label: Reports }
+            - { value: sports, label: Sports }
+            - { value: events, label: Events }
+            - { value: history, label: History }
+            - { value: explainers, label: "Explainers / Overview" }
+      - name: tags
+        label: Tags
+        type: string
+        list: true
+      - name: image
+        label: Main photo (optional)
+        type: image
+      - name: imageAlt
+        label: Photo description for screen readers
+        type: string
+      - name: imageCaption
+        label: Photo caption and credit
+        type: string
+      - name: whyItMatters
+        label: Why it matters (optional box above the story)
+        type: text
+      - name: featured
+        label: Lead story on the front page
+        type: boolean
+        default: false
+      - name: mostRead
+        label: Show in Most read
+        type: boolean
+        default: false
+      - name: draft
+        label: Draft (hidden from the site)
+        type: boolean
+        default: false
+      - name: body
+        label: Story
+        type: rich-text
+
+  - name: pages
+    label: Site pages (About, Privacy...)
+    type: collection
+    path: src/content/pages
+    filename: "{primary}.md"
+    view:
+      fields: [title]
+      primary: title
+    fields:
+      - name: title
+        type: string
+        required: true
+      - name: description
+        type: text
+        required: true
+      - name: updated
+        label: Last updated
+        type: date
+        options:
+          format: "yyyy-MM-dd"
+      - name: body
+        label: Page text
+        type: rich-text
+
+  - name: settings
+    label: Site settings
+    type: file
+    path: src/data/settings.json
+    fields:
+      - { name: siteName, label: Site name, type: string, required: true }
+      - { name: tagline, label: Tagline under the logo, type: string }
+      - { name: description, label: Site description for Google, type: text }
+      - { name: author, label: Byline name, type: string }
+      - { name: contactEmail, label: Contact email, type: string }
+      - name: hiddenSections
+        label: Hidden sections
+        description: Sections listed here disappear from the menu and the site until you remove them.
+        type: select
+        options:
+          multiple: true
+          values: [world, war-conflict, analysis, reports, sports, events, history, explainers]
+      - name: ads
+        label: Google AdSense
+        type: object
+        fields:
+          - { name: client, label: "Publisher ID (ca-pub-...)", type: string }
+          - { name: showPlaceholders, label: Show grey ad boxes until ads are live, type: boolean }
+          - { name: slotHeader, label: Top banner slot ID, type: string }
+          - { name: slotHome, label: Front page mid slot ID, type: string }
+          - { name: slotSidebar, label: Story sidebar slot ID, type: string }
+          - { name: slotArticle, label: End of story slot ID, type: string }
+      - name: newsletter
+        label: Newsletter
+        type: object
+        fields:
+          - { name: formAction, label: MailerLite form action URL, type: string }
+      - name: social
+        label: Social links
+        type: object
+        fields:
+          - { name: x, label: X profile URL, type: string }
+          - { name: facebook, label: Facebook page URL, type: string }
+          - { name: instagram, label: Instagram URL, type: string }
+          - { name: youtube, label: YouTube URL, type: string }

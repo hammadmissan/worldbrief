@@ -1,0 +1,73 @@
+---
+import { settings } from '../lib/site';
+interface Props { variant?: 'band' | 'inline' }
+const { variant = 'band' } = Astro.props;
+const action = settings.newsletter.formAction;
+---
+<section class={`newsletter nl-${variant}`} aria-labelledby={`nl-title-${variant}`}>
+  <div class="inner">
+    <div class="copy">
+      <h2 id={`nl-title-${variant}`}>The week, in one brief</h2>
+      <p>One email every week with the stories that mattered and why. Free, and you can leave any time.</p>
+    </div>
+    <form class="nl-form" action={action || undefined} method="post" data-action={action} novalidate>
+      <label class="visually-hidden" for={`nl-email-${variant}`}>Email address</label>
+      <input id={`nl-email-${variant}`} name="fields[email]" type="email" autocomplete="email" placeholder="you@example.com" required />
+      <input type="text" name="website" tabindex="-1" autocomplete="off" class="visually-hidden" aria-hidden="true" />
+      <button class="btn" type="submit">Subscribe</button>
+      <p class="status" role="status" aria-live="polite"></p>
+    </form>
+  </div>
+</section>
+
+<script>
+  document.querySelectorAll<HTMLFormElement>('.nl-form').forEach((form) => {
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const status = form.querySelector('.status')!;
+      const input = form.querySelector<HTMLInputElement>('input[type=email]')!;
+      const btn = form.querySelector('button')!;
+      const say = (msg: string, kind: string) => { status.textContent = msg; status.className = `status show ${kind}`; };
+      if ((form.elements.namedItem('website') as HTMLInputElement).value) return; // bot filled the trap
+      if (!input.checkValidity()) { say('Please enter a valid email address.', 'error'); input.focus(); return; }
+      if (!form.dataset.action) { say('Subscriptions open very soon. Thanks for your interest.', 'ok'); return; }
+      btn.disabled = true;
+      try {
+        // shortcut: no-cors hides MailerLite's reply, so a network failure is the only error we can show
+        await fetch(form.dataset.action, { method: 'POST', body: new FormData(form), mode: 'no-cors' });
+        say('Done. Check your inbox to confirm your subscription.', 'ok');
+        form.reset();
+      } catch {
+        say('Something went wrong. Please try again in a minute.', 'error');
+      } finally {
+        btn.disabled = false;
+      }
+    });
+  });
+</script>
+
+<style>
+  .newsletter { margin-block: 3rem; }
+  .nl-band { background: var(--band); color: var(--on-band); padding: 3rem 0; }
+  .nl-band .inner { width: min(100% - 2 * var(--space), var(--container)); margin-inline: auto; }
+  .nl-inline { border-top: 3px double var(--ink); border-bottom: 1px solid var(--rule); padding: 1.75rem 0; }
+  .inner { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 2rem; align-items: center; }
+  .nl-inline .inner { grid-template-columns: 1fr; gap: 1rem; }
+  h2 { font-size: var(--step-3); }
+  .nl-inline h2 { font-size: var(--step-2); }
+  .copy p { margin-top: 0.5rem; font-family: var(--serif); font-size: var(--step-1); opacity: 0.85; max-width: 32rem; }
+  .nl-form { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  input[type='email'] {
+    flex: 1 1 14rem; min-height: 2.75rem; padding: 0 1rem;
+    border: 1px solid var(--rule); border-radius: var(--radius);
+    background: var(--paper); color: var(--ink); font: inherit;
+    transition: border-color var(--quick) var(--ease);
+  }
+  input[type='email']:hover { border-color: var(--ink-2); }
+  input[type='email']:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+  .status { flex-basis: 100%; min-height: 1.5rem; font-size: var(--step--1); opacity: 0; transform: translateY(6px); transition: opacity var(--standard) var(--ease), transform var(--standard) var(--ease); }
+  .status.show { opacity: 1; transform: none; }
+  .nl-band .status.error { color: #ffb4ab; }
+  .nl-inline .status.error { color: var(--accent); }
+  @media (max-width: 760px) { .inner { grid-template-columns: 1fr; gap: 1.25rem; } }
+</style>

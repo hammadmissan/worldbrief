@@ -1,0 +1,113 @@
+---
+import Base from '../layouts/Base.astro';
+import StoryCard from '../components/StoryCard.astro';
+import Ad from '../components/Ad.astro';
+import Newsletter from '../components/Newsletter.astro';
+import { getPosts, settings, url, visibleCategories, postUrl } from '../lib/site';
+
+const visible = new Set(visibleCategories.map((c) => c.slug));
+const posts = (await getPosts()).filter((p) => visible.has(p.data.category));
+const lead = posts.find((p) => p.data.featured) ?? posts[0];
+const rest = posts.filter((p) => p !== lead);
+// Two stories sit under the lead so the front page stays full when the lead has no photo.
+const second = rest.slice(0, 2);
+const latest = rest.slice(2, 8);
+const mostRead = posts.filter((p) => p.data.mostRead).slice(0, 5);
+// Each section shows its newest stories; empty sections are skipped so the page never shows blank blocks.
+const blocks = visibleCategories
+  .map((c) => ({ c, items: posts.filter((p) => p.data.category === c.slug).slice(0, 4) }))
+  .filter((b) => b.items.length);
+---
+<Base section="home">
+  <div class="container"><Ad slot={settings.ads.slotHeader} /></div>
+
+  {lead ? (
+    <div class="container front">
+      <section class="lead reveal" aria-label="Lead story">
+        <StoryCard post={lead} size="lead" headingLevel="h2" />
+        {second.length > 0 && (
+          <div class="second">{second.map((p) => <StoryCard post={p} />)}</div>
+        )}
+      </section>
+
+      <section class="latest" aria-labelledby="latest-title">
+        <div class="rule-head"><h2 id="latest-title">Latest</h2></div>
+        <ol>
+          {latest.map((p) => <li><StoryCard post={p} size="compact" showImage={false} /></li>)}
+        </ol>
+      </section>
+
+      {mostRead.length > 0 && (
+        <aside class="most-read" aria-labelledby="most-read-title">
+          <div class="rule-head"><h2 id="most-read-title">Most read</h2></div>
+          <ol>
+            {mostRead.map((p, i) => (
+              <li>
+                <span class="num" aria-hidden="true">{i + 1}</span>
+                <a class="hl-link" href={postUrl(p)}>{p.data.title}</a>
+              </li>
+            ))}
+          </ol>
+        </aside>
+      )}
+    </div>
+  ) : (
+    <p class="container empty">The first stories are on their way.</p>
+  )}
+
+  <div class="container blocks">
+  {blocks.map(({ c, items }, i) => (
+    <>
+      <section class="block" aria-labelledby={`sec-${c.slug}`}>
+        <div class="rule-head">
+          <h2 id={`sec-${c.slug}`}><a class="hl-link" href={url(`/${c.slug}/`)}>{c.title}</a></h2>
+          <a class="more" href={url(`/${c.slug}/`)}>All {c.label.toLowerCase()} stories</a>
+        </div>
+        <StoryCard post={items[0]} showLabel={false} />
+        {items.length > 1 && (
+          <ul class="block-side">
+            {items.slice(1).map((p) => <li><StoryCard post={p} size="compact" showLabel={false} showImage={false} /></li>)}
+          </ul>
+        )}
+      </section>
+      {i === 3 && <div class="block-ad"><Ad slot={settings.ads.slotHome} /></div>}
+    </>
+  ))}
+  </div>
+
+  <Newsletter />
+</Base>
+
+<style>
+  .front {
+    display: grid; gap: 2rem 2.5rem; padding-top: 1.5rem;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 3fr) minmax(0, 3fr);
+    align-items: start;
+  }
+  .lead { padding-top: 0.5rem; }
+  .front ol { list-style: none; margin: 0; padding: 0; }
+  .latest li { padding-bottom: 1rem; margin-bottom: 1rem; border-bottom: 1px solid var(--rule); }
+  .latest li:last-child { border-bottom: 0; }
+  .most-read { background: var(--paper-2); padding: 0 1.25rem 1.25rem; }
+  .most-read .rule-head { border-top-color: var(--accent); }
+  .most-read li { display: grid; grid-template-columns: 2rem minmax(0, 1fr); gap: 0.5rem; padding: 0.75rem 0; border-bottom: 1px solid var(--rule); font-family: var(--serif); font-weight: 600; font-size: var(--step-1); line-height: 1.25; }
+  .most-read li:last-child { border-bottom: 0; }
+  .num { font-variant-numeric: tabular-nums; font-family: var(--serif); font-size: var(--step-3); line-height: 0.9; color: var(--accent); font-weight: 500; }
+
+  .second { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2rem; margin-top: 2rem; padding-top: 1.25rem; border-top: 1px solid var(--rule); }
+  .blocks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3.5rem 3rem; margin-top: 3.5rem; }
+  .block-ad { grid-column: 1 / -1; }
+  .block-side { list-style: none; padding: 0; margin: 1.25rem 0 0; border-top: 1px solid var(--rule); padding-top: 1rem; }
+  .block-side li { padding-bottom: 1rem; margin-bottom: 1rem; border-bottom: 1px solid var(--rule); }
+  .block-side li:last-child { border-bottom: 0; }
+  .empty { padding: 4rem 0; font-family: var(--serif); font-size: var(--step-2); }
+
+  @media (max-width: 1024px) {
+    .front { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+    .lead { grid-column: 1 / -1; }
+  }
+  @media (max-width: 680px) {
+    .front, .blocks, .second { grid-template-columns: minmax(0, 1fr); }
+    .blocks { gap: 2.5rem; }
+  }
+</style>

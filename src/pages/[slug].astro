@@ -1,0 +1,31 @@
+---
+import { getCollection, render } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import { formatDate, settings } from '../lib/site';
+
+export async function getStaticPaths() {
+  const pages = await getCollection('pages');
+  return pages.map((page) => ({ params: { slug: page.id }, props: { page } }));
+}
+const { page } = Astro.props;
+const { Content } = await render(page);
+---
+<Base title={page.data.title} description={page.data.description}>
+  <article class="container page">
+    <h1>{page.data.title}</h1>
+    {page.data.updated && <p class="meta">Last updated {formatDate(page.data.updated)}</p>}
+    <div class="prose">
+      <Content />
+      {page.id === 'contact' && <p>Email: <a href={`mailto:${settings.contactEmail}`}>{settings.contactEmail}</a></p>}
+    </div>
+  </article>
+</Base>
+
+<style>
+  .page { max-width: 44rem; padding-top: 2.5rem; }
+  h1 { font-size: var(--step-4); margin-bottom: 0.5rem; }
+  .prose { margin-top: 1.5rem; font-family: var(--serif); font-size: 1.1875rem; line-height: 1.7; }
+  .prose :global(p), .prose :global(ul) { margin: 0 0 1.2em; }
+  .prose :global(h2) { font-size: var(--step-2); margin: 1.8em 0 0.5em; }
+  .prose :global(a) { color: var(--accent); text-decoration: underline; text-underline-offset: 0.18em; }
+</style>

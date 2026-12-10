@@ -1,0 +1,17 @@
+---
+import Base from '../layouts/Base.astro';
+import { url } from '../lib/site';
+---
+<Base title="Page not found">
+  <div class="container nf">
+    <h1>This page has moved or never existed</h1>
+    <p class="dek">Try the search, or head back to the front page.</p>
+    <p class="actions"><a class="btn" href={url('/')}>Front page</a> <a class="more" href={url('/search/')}>Search stories</a></p>
+  </div>
+</Base>
+
+<style>
+  .nf { padding: 5rem 0; max-width: 40rem; display: grid; gap: 1rem; }
+  h1 { font-size: var(--step-4); }
+  .actions { display: flex; gap: 1.5rem; align-items: center; margin-top: 0.5rem; }
+</style>

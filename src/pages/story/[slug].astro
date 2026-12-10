@@ -1,0 +1,141 @@
+---
+import { render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import StoryCard from '../../components/StoryCard.astro';
+import Share from '../../components/Share.astro';
+import Ad from '../../components/Ad.astro';
+import Newsletter from '../../components/Newsletter.astro';
+import { getPosts, settings, url, formatDate, tagSlug, visibleCategories, type Post } from '../../lib/site';
+import { categoryBySlug } from '../../lib/categories';
+
+export async function getStaticPaths() {
+  const visible = new Set(visibleCategories.map((c) => c.slug));
+  const posts = (await getPosts()).filter((p) => visible.has(p.data.category));
+  return posts.map((post) => ({ params: { slug: post.id }, props: { post, posts } }));
+}
+
+const { post, posts } = Astro.props as { post: Post; posts: Post[] };
+const { Content } = await render(post);
+const d = post.data;
+const cat = categoryBySlug(d.category);
+const link = new URL(Astro.url.pathname, Astro.site).href;
+
+// Related: shared tags count double, same section counts once.
+const related = posts
+  .filter((p) => p.id !== post.id)
+  .map((p) => ({ p, score: p.data.tags.filter((t) => d.tags.includes(t)).length * 2 + (p.data.category === d.category ? 1 : 0) }))
+  .filter((r) => r.score > 0)
+  .sort((a, b) => b.score - a.score)
+  .slice(0, 3)
+  .map((r) => r.p);
+
+const schema = {
+  '@context': 'https://schema.org',
+  '@type': 'NewsArticle',
+  headline: d.title,
+  description: d.description,
+  datePublished: d.date.toISOString(),
+  dateModified: (d.updated ?? d.date).toISOString(),
+  author: { '@type': 'Person', name: settings.author },
+  publisher: { '@type': 'Organization', name: settings.siteName },
+  ...(d.image ? { image: [new URL(url(d.image), Astro.site).href] } : {}),
+};
+---
+<Base title={d.title} description={d.description} image={d.image} type="article" section={d.category}>
+  <script type="application/ld+json" set:html={JSON.stringify(schema)} />
+  <div class="container">
+    <Ad slot={settings.ads.slotHeader} />
+  </div>
+  <article class="container story-page">
+    <header class="head">
+      <a class="label" href={url(`/${cat.slug}/`)}>{cat.label}</a>
+      <h1>{d.title}</h1>
+      <p class="dek">{d.description}</p>
+      <div class="byline">
+        <p><span class="by">By {settings.author}</span></p>
+        <p class="meta">
+          <time datetime={d.date.toISOString()}>{formatDate(d.date)}</time>
+          {d.updated && <span class="updated">Updated <time datetime={d.updated.toISOString()}>{formatDate(d.updated)}</time></span>}
+        </p>
+      </div>
+      <Share title={d.title} link={link} />
+    </header>
+
+    {d.image && (
+      <figure class="hero">
+        <div class="frame"><img src={url(d.image)} alt={d.imageAlt ?? ''} loading="eager" /></div>
+        {d.imageCaption && <figcaption class="meta">{d.imageCaption}</figcaption>}
+      </figure>
+    )}
+
+    <div class="columns">
+      <div class="main">
+        {d.whyItMatters && (
+          <aside class="why" aria-label="Why it matters">
+            <h2>Why it matters</h2>
+            <p>{d.whyItMatters}</p>
+          </aside>
+        )}
+        <div class="prose"><Content /></div>
+
+        {d.tags.length > 0 && (
+          <ul class="tags" aria-label="Tags">
+            {d.tags.map((t) => <li><a href={url(`/tags/${tagSlug(t)}/`)}>{t}</a></li>)}
+          </ul>
+        )}
+        <div class="end-share"><Share title={d.title} link={link} /></div>
+        <Ad slot={settings.ads.slotArticle} variant="box" />
+        <Newsletter variant="inline" />
+      </div>
+      <aside class="rail" aria-label="Advertisement">
+        <div class="sticky"><Ad slot={settings.ads.slotSidebar} variant="box" /></div>
+      </aside>
+    </div>
+  </article>
+
+  {related.length > 0 && (
+    <section class="container related" aria-labelledby="related-title">
+      <div class="rule-head"><h2 id="related-title">Read next</h2></div>
+      <div class="related-grid">{related.map((p) => <StoryCard post={p} />)}</div>
+    </section>
+  )}
+</Base>
+
+<style>
+  .story-page { padding-top: 1rem; }
+  .head { max-width: 50rem; display: grid; gap: 1rem; justify-items: start; padding-bottom: 1.5rem; }
+  h1 { font-size: var(--step-4); letter-spacing: -0.015em; line-height: 1.05; }
+  .head .dek { font-size: var(--step-2); line-height: 1.35; }
+  .byline { display: grid; gap: 0.125rem; border-top: 1px solid var(--rule); padding-top: 1rem; width: 100%; }
+  .by { font-weight: 600; }
+  .updated { margin-left: 1rem; }
+  .hero { margin: 0 0 2rem; }
+  .hero .frame { aspect-ratio: 16 / 9; }
+  .hero figcaption { margin-top: 0.5rem; }
+  .columns { display: grid; grid-template-columns: minmax(0, var(--measure)) minmax(0, 300px); justify-content: space-between; gap: 3rem; }
+  .rail .sticky { position: sticky; top: 1.5rem; }
+  .why { border-left: 3px solid var(--accent); background: var(--paper-2); padding: 1rem 1.25rem; margin-bottom: 2rem; }
+  .why h2 { font: 600 var(--step--1)/1.3 var(--sans); color: var(--accent); margin-bottom: 0.25rem; }
+  .why p { font-family: var(--serif); font-size: var(--step-1); line-height: 1.5; }
+  .prose { font-family: var(--serif); font-size: 1.1875rem; line-height: 1.7; }
+  .prose :global(p), .prose :global(ul), .prose :global(ol), .prose :global(blockquote), .prose :global(figure) { margin: 0 0 1.25em; }
+  .prose :global(h2) { font-size: var(--step-2); margin: 2em 0 0.6em; }
+  .prose :global(h3) { font-size: var(--step-1); margin: 1.6em 0 0.5em; }
+  .prose :global(a) { color: var(--accent); text-decoration: underline; text-underline-offset: 0.18em; }
+  .prose :global(blockquote) { border-left: 3px solid var(--ink); padding-left: 1rem; font-style: italic; color: var(--ink-2); }
+  .prose :global(img) { margin: 1.5em 0; }
+  .prose :global(hr) { border: 0; border-top: 1px solid var(--rule); margin: 2em 0; }
+  .prose :global(table) { width: 100%; border-collapse: collapse; font-family: var(--sans); font-size: var(--step-0); display: block; overflow-x: auto; }
+  .prose :global(th), .prose :global(td) { border-bottom: 1px solid var(--rule); padding: 0.5rem; text-align: left; }
+  .tags { list-style: none; display: flex; flex-wrap: wrap; gap: 0.5rem; padding: 0; margin: 2rem 0 1rem; }
+  .tags a { display: inline-block; padding: 0.25rem 0.75rem; border: 1px solid var(--rule); border-radius: 999px; font-size: var(--step--1); transition: border-color var(--quick) var(--ease), color var(--quick) var(--ease); }
+  .tags a:hover { border-color: var(--accent); color: var(--accent); }
+  .end-share { border-top: 1px solid var(--rule); padding-top: 1rem; }
+  .related { margin-top: 3rem; }
+  .related-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2rem; }
+  @media (max-width: 960px) {
+    .columns { grid-template-columns: minmax(0, 1fr); }
+    .rail { display: none; }
+    .related-grid { grid-template-columns: minmax(0, 1fr); }
+  }
+</style>

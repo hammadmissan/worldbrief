@@ -1,0 +1,26 @@
+---
+import { settings } from '../lib/site';
+interface Props { slot: string; variant?: 'banner' | 'box' }
+const { slot, variant = 'banner' } = Astro.props;
+const { client, showPlaceholders } = settings.ads;
+const live = client && slot;
+---
+{live ? (
+  <div class={`ad ad-${variant}`}>
+    <span class="ad-label">Advertisement</span>
+    <ins class="adsbygoogle" style="display:block" data-ad-client={client} data-ad-slot={slot} data-ad-format="auto" data-full-width-responsive="true"></ins>
+    <script is:inline>(window.adsbygoogle = window.adsbygoogle || []).push({});</script>
+  </div>
+) : showPlaceholders && (
+  <div class={`ad ad-${variant} ad-placeholder`} aria-hidden="true">
+    <span class="ad-label">Advertisement</span>
+  </div>
+)}
+
+<style>
+  .ad { margin-block: 1.5rem; text-align: center; }
+  .ad-label { display: block; font-size: 0.75rem; color: var(--ink-2); margin-bottom: 0.25rem; }
+  .ad-placeholder { display: grid; place-items: center; border: 1px dashed var(--rule); background: var(--paper-2); }
+  .ad-banner.ad-placeholder { min-height: 90px; }
+  .ad-box.ad-placeholder { min-height: 250px; }
+</style>

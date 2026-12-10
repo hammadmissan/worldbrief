@@ -1,0 +1,34 @@
+---
+import { postUrl, url, formatDate, type Post } from '../lib/site';
+import { categoryBySlug } from '../lib/categories';
+interface Props { post: Post; size?: 'lead' | 'standard' | 'compact'; showLabel?: boolean; showImage?: boolean; headingLevel?: 'h2' | 'h3' }
+const { post, size = 'standard', showLabel = true, showImage = true, headingLevel = 'h3' } = Astro.props;
+const { title, description, date, category, image, imageAlt } = post.data;
+const cat = categoryBySlug(category);
+const H = headingLevel;
+---
+<article class={`story story-${size}`}>
+  {showImage && image && size !== 'compact' && (
+    <a href={postUrl(post)} class="frame" tabindex="-1" aria-hidden="true">
+      <img src={url(image)} alt={imageAlt ?? ''} loading={size === 'lead' ? 'eager' : 'lazy'} />
+    </a>
+  )}
+  <div class="body">
+    {showLabel && <a class="label" href={url(`/${cat.slug}/`)}>{cat.label}</a>}
+    <H class="headline"><a class="hl-link" href={postUrl(post)}>{title}</a></H>
+    {size !== 'compact' && <p class="dek">{description}</p>}
+    <time class="meta" datetime={date.toISOString()}>{formatDate(date)}</time>
+  </div>
+</article>
+
+<style>
+  .story { display: grid; gap: 0.75rem; align-content: start; min-width: 0; }
+  .body { display: grid; gap: 0.5rem; justify-items: start; min-width: 0; }
+  .headline { font-size: var(--step-1); }
+  .story-standard .headline { font-size: var(--step-2); }
+  .story-lead .headline { font-size: var(--step-4); letter-spacing: -0.015em; line-height: 1.04; }
+  .story-lead .dek { font-size: var(--step-2); line-height: 1.35; max-width: 36rem; }
+  .story-compact .headline { font-size: var(--step-1); line-height: 1.22; }
+  .story-standard .dek { font-size: var(--step-0); }
+  .frame { display: block; }
+</style>

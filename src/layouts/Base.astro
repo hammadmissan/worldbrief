@@ -1,0 +1,52 @@
+---
+import '@fontsource-variable/newsreader/standard.css';
+import '@fontsource-variable/schibsted-grotesk';
+import '../styles/global.css';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import { settings, url } from '../lib/site';
+
+interface Props { title?: string; description?: string; image?: string; type?: 'website' | 'article'; section?: string }
+const { title, description = settings.description, image, type = 'website', section } = Astro.props;
+const fullTitle = title ? `${title} | ${settings.siteName}` : `${settings.siteName}: ${settings.tagline}`;
+const canonical = new URL(Astro.url.pathname, Astro.site);
+const ogImage = image ? new URL(url(image), Astro.site) : undefined;
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" href={url('/favicon.svg')} type="image/svg+xml" />
+    <link rel="alternate" type="application/rss+xml" title={settings.siteName} href={url('/rss.xml')} />
+    <link rel="sitemap" href={url('/sitemap-index.xml')} />
+    <meta property="og:site_name" content={settings.siteName} />
+    <meta property="og:title" content={title ?? settings.siteName} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content={type} />
+    <meta property="og:url" content={canonical} />
+    {ogImage && <meta property="og:image" content={ogImage} />}
+    <meta name="twitter:card" content={ogImage ? 'summary_large_image' : 'summary'} />
+    <meta name="theme-color" content="#f6f4ef" />
+    <script is:inline>
+      try {
+        const t = localStorage.getItem('theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+        document.documentElement.dataset.theme = t;
+      } catch (e) {}
+    </script>
+    {settings.ads.client && (
+      <script async src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${settings.ads.client}`} crossorigin="anonymous"></script>
+    )}
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <Header current={section} />
+    <main id="main">
+      <slot />
+    </main>
+    <Footer />
+  </body>
+</html>

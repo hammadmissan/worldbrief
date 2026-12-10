@@ -1,0 +1,20 @@
+---
+// Bracketed-world mark: the world, set in an editor's brackets. Wordmark is live Newsreader text so it stays crisp and themeable.
+interface Props { size?: 'lg' | 'sm' }
+const { size = 'lg' } = Astro.props;
+---
+<span class={`logo logo-${size}`}>
+  <svg viewBox="0 0 256 256" aria-hidden="true" focusable="false">
+    <path d="M40 40h52v26H68v124h24v26H40zM216 40h-52v26h24v124h-24v26h52z" fill="currentColor" />
+    <circle cx="128" cy="128" r="30" fill="var(--accent)" />
+  </svg>
+  <span class="word">Worldbrief</span>
+</span>
+
+<style>
+  .logo { display: inline-flex; align-items: center; gap: 0.4em; color: var(--ink); }
+  .logo svg { width: 1em; height: 1em; flex: none; }
+  .word { font-family: var(--serif); font-weight: 600; letter-spacing: -0.01em; line-height: 1; }
+  .logo-lg { font-size: clamp(2rem, 1.4rem + 2.6vw, 3.25rem); }
+  .logo-sm { font-size: 1.5rem; }
+</style>

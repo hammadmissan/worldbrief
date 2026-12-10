@@ -1,0 +1,48 @@
+---
+import Logo from './Logo.astro';
+import { settings, url, visibleCategories } from '../lib/site';
+const socials = Object.entries(settings.social).filter(([, href]) => href);
+const names: Record<string, string> = { x: 'X', facebook: 'Facebook', instagram: 'Instagram', youtube: 'YouTube' };
+---
+<footer class="site-footer">
+  <div class="container grid">
+    <div class="about">
+      <a href={url('/')} aria-label={`${settings.siteName} home`}><Logo size="sm" /></a>
+      <p>{settings.tagline}</p>
+    </div>
+    <nav aria-label="Sections in footer">
+      <h2>Sections</h2>
+      <ul>{visibleCategories.map((c) => <li><a href={url(`/${c.slug}/`)}>{c.label}</a></li>)}</ul>
+    </nav>
+    <nav aria-label="About Worldbrief">
+      <h2>Worldbrief</h2>
+      <ul>
+        <li><a href={url('/about/')}>About</a></li>
+        <li><a href={url('/contact/')}>Contact</a></li>
+        <li><a href={url('/editorial-policy/')}>Editorial policy</a></li>
+        <li><a href={url('/privacy-policy/')}>Privacy policy</a></li>
+        <li><a href={url('/disclaimer/')}>Disclaimer</a></li>
+      </ul>
+    </nav>
+    <nav aria-label="Follow">
+      <h2>Follow</h2>
+      <ul>
+        <li><a href={url('/rss.xml')}>RSS feed</a></li>
+        {socials.map(([k, href]) => <li><a href={href} rel="noopener">{names[k]}</a></li>)}
+      </ul>
+    </nav>
+  </div>
+  <p class="container copy meta">&copy; {new Date().getFullYear()} {settings.siteName}. All rights reserved.</p>
+</footer>
+
+<style>
+  .site-footer { margin-top: 4rem; border-top: 3px double var(--ink); padding-top: 2.5rem; padding-bottom: 2rem; }
+  .grid { display: grid; grid-template-columns: 2fr repeat(3, 1fr); gap: 2rem; }
+  .about p { margin-top: 0.75rem; color: var(--ink-2); font-family: var(--serif); max-width: 22rem; }
+  h2 { font: 600 var(--step--1)/1.3 var(--sans); color: var(--ink-2); margin-bottom: 0.75rem; }
+  ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.5rem; }
+  a:not([aria-label]) { transition: color var(--quick) var(--ease); }
+  ul a:hover { color: var(--accent); }
+  .copy { margin-top: 2.5rem; padding-top: 1rem; border-top: 1px solid var(--rule); }
+  @media (max-width: 760px) { .grid { grid-template-columns: 1fr 1fr; } .about { grid-column: 1 / -1; } }
+</style>

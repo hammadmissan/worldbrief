@@ -1,0 +1,25 @@
+{
+  "siteName": "Worldbrief",
+  "tagline": "The world's big stories, briefly explained",
+  "description": "Worldbrief explains world news, conflicts, history and sport in clear, independent briefs.",
+  "author": "Worldbrief Desk",
+  "contactEmail": "hello@example.com",
+  "hiddenSections": [],
+  "ads": {
+    "client": "",
+    "showPlaceholders": true,
+    "slotHeader": "",
+    "slotHome": "",
+    "slotSidebar": "",
+    "slotArticle": ""
+  },
+  "newsletter": {
+    "formAction": ""
+  },
+  "social": {
+    "x": "",
+    "facebook": "",
+    "instagram": "",
+    "youtube": ""
+  }
+}

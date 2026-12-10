@@ -1,0 +1,62 @@
+---
+import Base from '../layouts/Base.astro';
+import { url } from '../lib/site';
+---
+<Base title="Search" description="Search every Worldbrief story.">
+  <div class="container search">
+    <h1>Search</h1>
+    <form role="search" class="search-form" onsubmit="return false">
+      <label class="visually-hidden" for="q">Search stories</label>
+      <input id="q" type="search" name="q" placeholder="Search by topic, country or tag" autocomplete="off" data-index={url('/search.json')} />
+    </form>
+    <p class="meta count" role="status" aria-live="polite"></p>
+    <ol class="results"></ol>
+    <noscript><p>Search needs JavaScript. You can browse every section from the menu instead.</p></noscript>
+  </div>
+</Base>
+
+<script>
+  type Item = { title: string; description: string; section: string; tags: string[]; url: string; date: string };
+  const input = document.querySelector<HTMLInputElement>('#q')!;
+  const list = document.querySelector('.results')!;
+  const count = document.querySelector('.count')!;
+  let items: Item[] = [];
+  const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
+  function run() {
+    const terms = input.value.toLowerCase().split(/\s+/).filter(Boolean);
+    history.replaceState(null, '', terms.length ? `?q=${encodeURIComponent(input.value)}` : location.pathname);
+    if (!terms.length) { list.innerHTML = ''; count.textContent = ''; return; }
+    const hits = items.filter((it) => {
+      const hay = `${it.title} ${it.description} ${it.section} ${it.tags.join(' ')}`.toLowerCase();
+      return terms.every((t) => hay.includes(t));
+    });
+    count.textContent = `${hits.length} ${hits.length === 1 ? 'story' : 'stories'} found`;
+    list.innerHTML = hits.map((h) => `<li><p class="label">${esc(h.section)}</p><h2><a class="hl-link" href="${h.url}">${esc(h.title)}</a></h2><p class="dek">${esc(h.description)}</p><p class="meta">${esc(h.date)}</p></li>`).join('');
+  }
+
+  fetch(input.dataset.index!).then((r) => r.json()).then((data: Item[]) => {
+    items = data;
+    const q = new URLSearchParams(location.search).get('q');
+    if (q) input.value = q;
+    run();
+  });
+  input.addEventListener('input', run);
+  input.focus();
+</script>
+
+<style>
+  .search { padding-top: 2.5rem; max-width: 48rem; }
+  h1 { font-size: var(--step-4); margin-bottom: 1.25rem; }
+  input {
+    width: 100%; min-height: 3.25rem; padding: 0 1rem; font: inherit; font-size: var(--step-1);
+    border: 1px solid var(--ink-2); border-radius: var(--radius); background: var(--paper); color: var(--ink);
+    transition: border-color var(--quick) var(--ease);
+  }
+  input:hover { border-color: var(--ink); }
+  input:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+  .count { margin: 1rem 0; }
+  .results { list-style: none; padding: 0; margin: 0; }
+  .results :global(li) { border-top: 1px solid var(--rule); padding: 1.25rem 0; display: grid; gap: 0.25rem; }
+  .results :global(h2) { font-size: var(--step-2); }
+</style>

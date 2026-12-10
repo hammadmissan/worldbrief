@@ -1,0 +1,29 @@
+---
+import Base from '../../layouts/Base.astro';
+import StoryList from '../../components/StoryList.astro';
+import { getPosts, tagSlug, visibleCategories, type Post } from '../../lib/site';
+
+export async function getStaticPaths() {
+  const visible = new Set(visibleCategories.map((c) => c.slug));
+  const posts = (await getPosts()).filter((p) => visible.has(p.data.category));
+  const tags = new Map<string, string>();
+  posts.forEach((p) => p.data.tags.forEach((t) => tags.set(tagSlug(t), t)));
+  return [...tags].map(([slug, name]) => ({
+    params: { tag: slug },
+    props: { name, posts: posts.filter((p) => p.data.tags.some((t) => tagSlug(t) === slug)) },
+  }));
+}
+const { name, posts } = Astro.props as { name: string; posts: Post[] };
+---
+<Base title={`Stories tagged ${name}`} description={`Every Worldbrief story about ${name}.`}>
+  <header class="container section-head">
+    <p class="meta">Tag</p>
+    <h1>{name}</h1>
+  </header>
+  <div class="container"><StoryList posts={posts} /></div>
+</Base>
+
+<style>
+  .section-head { padding: 2.5rem 0 1rem; border-bottom: 3px double var(--ink); margin-bottom: 2rem; }
+  h1 { font-size: var(--step-4); }
+</style>

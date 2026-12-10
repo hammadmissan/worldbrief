@@ -1,0 +1,16 @@
+---
+import StoryCard from './StoryCard.astro';
+import type { Post } from '../lib/site';
+interface Props { posts: Post[]; showLabel?: boolean }
+const { posts, showLabel = true } = Astro.props;
+---
+<ul class="story-list">
+  {posts.map((p) => <li><StoryCard post={p} showLabel={showLabel} /></li>)}
+</ul>
+
+<style>
+  .story-list { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2.5rem 2rem; }
+  .story-list li { border-top: 1px solid var(--rule); padding-top: 1rem; }
+  @media (max-width: 960px) { .story-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 600px) { .story-list { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; } }
+</style>
